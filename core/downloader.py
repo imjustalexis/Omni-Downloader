@@ -43,13 +43,13 @@ def validate_url(url: str) -> str:
     """Validate and normalize an HTTP(S) media URL."""
     clean_url = (url or "").strip()
     if not clean_url:
-        raise ValueError("Informe uma URL antes de iniciar o download.")
+        raise ValueError("Enter a URL before starting the download.")
     if any(ch.isspace() for ch in clean_url):
-        raise ValueError("A URL informada contém espaços inválidos.")
+        raise ValueError("The URL contains invalid spaces.")
 
     parsed = urlparse(clean_url)
     if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-        raise ValueError("URL inválida. Use um link completo iniciando com http:// ou https://.")
+        raise ValueError("Invalid URL. Use a full link starting with http:// or https://.")
     return clean_url
 
 
@@ -57,22 +57,22 @@ def _ensure_writable_dir(output_dir: str | Path) -> Path:
     """Create the output directory if needed and verify write access."""
     raw = str(output_dir).strip() if output_dir is not None else ""
     if not raw:
-        raise ValueError("Selecione uma pasta de saída válida.")
+        raise ValueError("Select a valid output folder.")
 
     target = Path(raw).expanduser().resolve()
     try:
         target.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
-        raise ValueError(f"Não foi possível criar a pasta de saída: {target}") from exc
+        raise ValueError(f"Could not create output folder: {target}") from exc
 
     if not target.is_dir():
-        raise ValueError(f"O destino selecionado não é uma pasta válida: {target}")
+        raise ValueError(f"Selected destination is not a valid folder: {target}")
 
     try:
         with tempfile.NamedTemporaryFile(dir=target, prefix=".omni_write_", delete=True):
             pass
     except OSError as exc:
-        raise ValueError(f"Sem permissão de escrita na pasta de saída: {target}") from exc
+        raise ValueError(f"No write permission for output folder: {target}") from exc
 
     return target
 
@@ -110,28 +110,28 @@ def _emit_progress(callback: ProgressCallback | None, payload: dict[str, Any]) -
 
 
 def _friendly_download_error(exc: Exception) -> str:
-    """Translate common yt-dlp/network errors into user-friendly Portuguese messages."""
+    """Translate common yt-dlp/network errors into user-friendly English messages."""
     raw = str(exc)
     lowered = raw.lower()
 
     if any(token in lowered for token in ("timed out", "timeout", "temporary failure", "name or service not known", "getaddrinfo", "connection", "network is unreachable", "failed to resolve")):
-        return "Sem conexão com a internet ou tempo de resposta esgotado. Verifique sua rede e tente novamente."
+        return "No internet connection or request timed out. Check your network and try again."
     if "unsupported url" in lowered:
-        return "URL não suportada pelo downloader."
+        return "This URL is not supported by the downloader."
     if any(token in lowered for token in ("private video", "video unavailable", "not available", "has been removed", "members-only")):
-        return "Mídia indisponível, privada ou removida."
+        return "Media is unavailable, private, or has been removed."
     if "http error 403" in lowered:
-        return "Acesso bloqueado pelo servidor (HTTP 403)."
+        return "Access denied by server (HTTP 403)."
     if "http error 404" in lowered:
-        return "Mídia não encontrada no link informado (HTTP 404)."
+        return "Media not found at the provided link (HTTP 404)."
     if "http error 429" in lowered:
-        return "Muitas requisições ao servidor (HTTP 429). Aguarde um pouco e tente novamente."
+        return "Too many requests to the server (HTTP 429). Wait a moment and try again."
     if "ffmpeg" in lowered:
         return (
-            f"{FFMPEG_BINARY_NAME} é necessário para concluir este download. "
-            f"Coloque-o em '{get_base_dir()}' ou no PATH do sistema."
+            f"{FFMPEG_BINARY_NAME} is required to finish this download. "
+            f"Place it in '{get_base_dir()}' or add it to your system PATH."
         )
-    return "Não foi possível concluir o download. Consulte o log para mais detalhes."
+    return "Could not complete the download. Check the log file for details."
 
 
 def _build_ydl_options(
@@ -236,7 +236,7 @@ def download_media(
     """Download a single video (MP4) or audio (MP3) using yt-dlp."""
     fmt = (output_format or "").strip().upper()
     if fmt not in DOWNLOAD_FORMATS:
-        error_msg = f"Formato inválido: '{output_format}'. Use MP4 ou MP3."
+        error_msg = f"Invalid format: '{output_format}'. Use MP4 or MP3."
         _emit_progress(progress_callback, {"status": "error", "percent": 0.0, "speed": "", "eta": "", "filename": "", "message": error_msg})
         return {"success": False, "file_path": None, "title": None, "format": fmt, "quality": quality, "error": error_msg}
 
@@ -252,8 +252,8 @@ def download_media(
     resolved_ffmpeg = ffmpeg_path if ffmpeg_path is not None else find_ffmpeg()
     if fmt == "MP3" and not resolved_ffmpeg:
         error_msg = (
-            f"{FFMPEG_BINARY_NAME} é obrigatório para converter downloads em MP3. "
-            f"Coloque-o em '{get_base_dir()}' ou adicione ao PATH."
+            f"{FFMPEG_BINARY_NAME} is required to convert downloads to MP3. "
+            f"Place it in '{get_base_dir()}' or add it to PATH."
         )
         logger.error("MP3 download aborted: FFmpeg not found.")
         _emit_progress(progress_callback, {"status": "error", "percent": 0.0, "speed": "", "eta": "", "filename": "", "message": error_msg})
@@ -262,7 +262,7 @@ def download_media(
     try:
         import yt_dlp
     except ImportError:
-        error_msg = "Biblioteca yt-dlp não instalada. Instale as dependências do requirements.txt."
+        error_msg = "yt-dlp is not installed. Install dependencies from requirements.txt."
         logger.error("yt-dlp is not installed.")
         _emit_progress(progress_callback, {"status": "error", "percent": 0.0, "speed": "", "eta": "", "filename": "", "message": error_msg})
         return {"success": False, "file_path": None, "title": None, "format": fmt, "quality": quality, "error": error_msg}
@@ -285,7 +285,7 @@ def download_media(
                     "speed": _format_speed(data.get("speed")),
                     "eta": _format_eta(data.get("eta")),
                     "filename": filename,
-                    "message": f"Baixando... {percent:.1f}%",
+                    "message": f"Downloading... {percent:.1f}%",
                 },
             )
         elif status == "finished":
@@ -299,7 +299,7 @@ def download_media(
                     "speed": "",
                     "eta": "",
                     "filename": filename,
-                    "message": "Download concluído. Finalizando arquivo...",
+                    "message": "Download finished. Finalizing file...",
                 },
             )
 
@@ -317,7 +317,7 @@ def download_media(
                     "speed": "",
                     "eta": "",
                     "filename": Path(filepath or "").name,
-                    "message": "Processando mídia com FFmpeg...",
+                    "message": "Processing media with FFmpeg...",
                 },
             )
 
@@ -338,7 +338,7 @@ def download_media(
             "speed": "",
             "eta": "",
             "filename": "",
-            "message": "Obtendo informações do link...",
+            "message": "Fetching media information...",
         },
     )
     logger.info("Starting download: format=%s quality=%s url=%s", fmt, normalized_quality, clean_url)
@@ -373,7 +373,7 @@ def download_media(
             "speed": "",
             "eta": "",
             "filename": Path(final_path).name if final_path else "",
-            "message": "Download concluído com sucesso.",
+            "message": "Download completed successfully.",
         },
     )
     return {

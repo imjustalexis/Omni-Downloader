@@ -118,7 +118,7 @@ def get_compatible_formats(file_paths: Sequence[str | Path]) -> dict[str, Any]:
             "formats": [],
             "mixed": False,
             "unsupported": [],
-            "error": "Nenhum arquivo selecionado.",
+            "error": "No files selected.",
         }
 
     categories: set[str] = set()
@@ -138,7 +138,7 @@ def get_compatible_formats(file_paths: Sequence[str | Path]) -> dict[str, Any]:
             "formats": [],
             "mixed": False,
             "unsupported": unsupported,
-            "error": f"Formato de arquivo não suportado: {names}.",
+            "error": f"Unsupported file format: {names}.",
         }
 
     if len(categories) > 1:
@@ -147,7 +147,7 @@ def get_compatible_formats(file_paths: Sequence[str | Path]) -> dict[str, Any]:
             "formats": [],
             "mixed": True,
             "unsupported": [],
-            "error": "Lote misto detectado. Selecione apenas arquivos do mesmo tipo (vídeo, áudio ou imagem).",
+            "error": "Mixed media types detected. Select only video, audio, or image files.",
         }
 
     category = next(iter(categories))
@@ -164,22 +164,22 @@ def _ensure_writable_dir(output_dir: str | Path) -> Path:
     """Create the output directory if needed and verify write access."""
     raw = str(output_dir).strip() if output_dir is not None else ""
     if not raw:
-        raise ValueError("Selecione uma pasta de saída válida.")
+        raise ValueError("Select a valid output folder.")
 
     target = Path(raw).expanduser().resolve()
     try:
         target.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
-        raise ValueError(f"Não foi possível criar a pasta de saída: {target}") from exc
+        raise ValueError(f"Could not create output folder: {target}") from exc
 
     if not target.is_dir():
-        raise ValueError(f"O destino selecionado não é uma pasta válida: {target}")
+        raise ValueError(f"Selected destination is not a valid folder: {target}")
 
     try:
         with tempfile.NamedTemporaryFile(dir=target, prefix=".omni_write_", delete=True):
             pass
     except OSError as exc:
-        raise ValueError(f"Sem permissão de escrita na pasta de saída: {target}") from exc
+        raise ValueError(f"No write permission for output folder: {target}") from exc
 
     return target
 
@@ -193,9 +193,13 @@ def _resolve_output_path(input_path: Path, output_dir: Path, target_format: str)
     if candidate.resolve() != resolved_input and not candidate.exists():
         return candidate
 
-    counter = 1
+    candidate = output_dir / f"{input_path.stem}_converted{ext}"
+    if candidate.resolve() != resolved_input and not candidate.exists():
+        return candidate
+
+    counter = 2
     while True:
-        candidate = output_dir / f"{input_path.stem}_{counter}{ext}"
+        candidate = output_dir / f"{input_path.stem}_converted_{counter}{ext}"
         if candidate.resolve() != resolved_input and not candidate.exists():
             return candidate
         counter += 1
@@ -271,7 +275,7 @@ def convert_image(input_path: Path, output_path: Path, target_format: str) -> No
             out_img.save(output_path, format="WEBP", quality=DEFAULT_WEBP_QUALITY)
             return
 
-    raise ValueError(f"Formato de imagem não suportado: {fmt}")
+    raise ValueError(f"Unsupported image format: {fmt}")
 
 
 def _convert_with_ffmpeg(
@@ -282,7 +286,8 @@ def _convert_with_ffmpeg(
     ffmpeg_path: str,
 ) -> None:
     """Convert a video or audio file via FFmpeg subprocess."""
-    codec_args = _VIDEO_ARGS[target_format] if category == "video" else _AUDIO_ARGS[target_format]
+    is_audio_output = target_format in _AUDIO_ARGS
+    codec_args = _AUDIO_ARGS[target_format] if is_audio_output else _VIDEO_ARGS[target_format]
     cmd = [
         ffmpeg_path,
         "-nostdin",
@@ -310,6 +315,11 @@ def _convert_with_ffmpeg(
         if output_path.exists():
             output_path.unlink(missing_ok=True)
         stderr_detail = (result.stderr or "").strip() or f"FFmpeg exited with code {result.returncode}"
+        lowered = stderr_detail.lower()
+        if category == "video" and is_audio_output and any(
+            token in lowered for token in ("does not contain any stream", "matches no streams", "no audio")
+        ):
+            raise RuntimeError("This video does not contain an audio track.")
         raise RuntimeError(stderr_detail)
 
 
@@ -360,7 +370,7 @@ def convert_batch(
     allowed_formats = compatibility["formats"]
     if fmt not in allowed_formats:
         allowed_str = ", ".join(allowed_formats)
-        error_msg = f"Formato de saída '{fmt}' incompatível para {category}. Opções válidas: {allowed_str}."
+        error_msg = f"Output format '{fmt}' is incompatible with {category}. Valid options: {allowed_str}."
         logger.warning("Batch conversion rejected: %s", error_msg)
         _emit_progress(progress_callback, {"current": 0, "total": total, "percent": 0.0, "filename": "", "status": "error", "message": error_msg})
         return {"success": False, "total": total, "converted": 0, "failed": total, "results": [], "error": error_msg}
@@ -378,8 +388,8 @@ def convert_batch(
         resolved_ffmpeg = ffmpeg_path if ffmpeg_path is not None else find_ffmpeg()
         if not resolved_ffmpeg:
             error_msg = (
-                f"{FFMPEG_BINARY_NAME} não encontrado. Coloque o arquivo em "
-                f"'{get_base_dir()}' ou adicione ao PATH para converter {category}."
+                f"{FFMPEG_BINARY_NAME} not found. Place the file in "
+                f"'{get_base_dir()}' or add it to PATH to convert {category}."
             )
             logger.error("Batch conversion aborted: FFmpeg not found.")
             _emit_progress(progress_callback, {"current": 0, "total": total, "percent": 0.0, "filename": "", "status": "error", "message": error_msg})
@@ -388,7 +398,7 @@ def convert_batch(
         try:
             import PIL  # noqa: F401
         except ImportError:
-            error_msg = "Biblioteca Pillow não instalada. Instale as dependências do requirements.txt."
+            error_msg = "Pillow is not installed. Install dependencies from requirements.txt."
             logger.error("Pillow is not installed.")
             _emit_progress(progress_callback, {"current": 0, "total": total, "percent": 0.0, "filename": "", "status": "error", "message": error_msg})
             return {"success": False, "total": total, "converted": 0, "failed": total, "results": [], "error": error_msg}
@@ -407,12 +417,12 @@ def convert_batch(
                 "percent": base_pct,
                 "filename": src.name,
                 "status": "converting",
-                "message": f"Convertendo ({idx}/{total}): {src.name}",
+                "message": f"Converting ({idx}/{total}): {src.name}",
             },
         )
 
         if not src.is_file():
-            error_msg = f"Arquivo não encontrado ou movido: {src}"
+            error_msg = f"File not found or moved: {src}"
             logger.warning(error_msg)
             failed += 1
             results.append({"input": str(src), "output": None, "category": category, "success": False, "error": error_msg})
@@ -448,13 +458,13 @@ def convert_batch(
                     "percent": round((idx / total) * 100.0, 1),
                     "filename": src.name,
                     "status": "item_done",
-                    "message": f"Concluído ({idx}/{total}): {output_path.name}",
+                    "message": f"Done ({idx}/{total}): {output_path.name}",
                 },
             )
         except Exception as exc:
             if output_path.exists():
                 output_path.unlink(missing_ok=True)
-            error_msg = f"Falha ao converter {src.name}: {exc}"
+            error_msg = f"Failed to convert {src.name}: {exc}"
             logger.error("Conversion error for %s: %s", src, exc)
             failed += 1
             results.append({"input": str(src), "output": None, "category": category, "success": False, "error": error_msg})
@@ -470,7 +480,7 @@ def convert_batch(
                 },
             )
 
-    summary_msg = f"Conversão finalizada: {converted} concluído(s), {failed} falha(s)."
+    summary_msg = f"Conversion finished: {converted} completed, {failed} failed."
     _emit_progress(
         progress_callback,
         {

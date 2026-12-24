@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Omni Downloader</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .footer-link { color: #a3a3a3; text-decoration: none; transition: color 0.15s ease; cursor: pointer; }
+    .footer-link:hover { color: #60a5fa; text-decoration: underline; text-underline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <h1 class="brand-title">Omni Downloader</h1>
+      </div>
+      <div id="ffmpeg-badge" class="status-pill" title="FFmpeg status">
+        <span class="dot"></span>
+        <span id="ffmpeg-badge-text">Preview mode</span>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Main sections">
+      <button
+        id="tab-download"
+        class="tab-btn active"
+        type="button"
+        role="tab"
+        aria-selected="true"
+        aria-controls="panel-download"
+      >
+        Download
+      </button>
+      <button
+        id="tab-convert"
+        class="tab-btn"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        aria-controls="panel-convert"
+      >
+        Convert
+      </button>
+    </nav>
+
+    <main class="panels">
+      <!-- Download Panel -->
+      <section
+        id="panel-download"
+        class="panel active"
+        role="tabpanel"
+        aria-labelledby="tab-download"
+      >
+        <div class="field">
+          <label for="dl-url">Media URL</label>
+          <input
+            id="dl-url"
+            type="url"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="https://example.com/watch?v=..."
+          />
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="dl-format">Format</label>
+            <select id="dl-format">
+              <option value="MP4" selected>MP4 (Video)</option>
+              <option value="MP3">MP3 (Audio)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="dl-quality">Quality</label>
+            <select id="dl-quality"></select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="dl-output">Output Folder</label>
+          <div class="input-group">
+            <input
+              id="dl-output"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Downloads\Omni Downloader"
+            />
+            <button id="dl-browse" class="btn btn-secondary" type="button">
+              Browse
+            </button>
+          </div>
+        </div>
+
+        <div class="progress-block">
+          <div class="progress-meta">
+            <span id="dl-progress-label">Ready</span>
+            <span id="dl-progress-pct">0%</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="dl-progress-bar" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="dl-start" class="btn btn-primary" type="button">
+            Download
+          </button>
+        </div>
+
+        <footer id="dl-status" class="status-bar" role="status" aria-live="polite">
+          Paste a URL and choose your format to begin.
+        </footer>
+      </section>
+
+      <!-- Convert Panel -->
+      <section
+        id="panel-convert"
+        class="panel"
+        role="tabpanel"
+        aria-labelledby="tab-convert"
+        hidden
+      >
+        <div class="convert-toolbar">
+          <div class="toolbar-actions">
+            <button id="cv-select-files" class="btn btn-secondary" type="button">
+              Select Files
+            </button>
+            <button id="cv-clear-files" class="btn btn-ghost" type="button" disabled>
+              Clear
+            </button>
+            <input id="cv-file-input" type="file" multiple hidden />
+          </div>
+          <span id="cv-type-badge" class="type-badge">No files</span>
+        </div>
+
+        <div id="cv-file-list" class="file-list" aria-label="Selected files">
+          <div class="file-list-empty">
+            Select one or more video, audio, or image files.
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="cv-format">Output Format</label>
+            <select id="cv-format" disabled>
+              <option value="">Select files first</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="cv-output">Output Folder</label>
+            <div class="input-group">
+              <input
+                id="cv-output"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="Downloads\Omni Downloader"
+              />
+              <button id="cv-browse" class="btn btn-secondary" type="button">
+                Browse
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="progress-block">
+          <div class="progress-meta">
+            <span id="cv-progress-label">Ready</span>
+            <span id="cv-progress-pct">0%</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="cv-progress-bar" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="cv-start" class="btn btn-primary" type="button" disabled>
+            Convert Batch
+          </button>
+        </div>
+
+        <footer id="cv-status" class="status-bar" role="status" aria-live="polite">
+          Add files of the same media type to see compatible output formats.
+        </footer>
+      </section>
+    </main>
+
+    <footer style="text-align:center; font-size:12px; color:#a3a3a3; margin-top:12px; letter-spacing:0.3px;">
+      <a
+        class="footer-link"
+        href="https://github.com/imjustalexis/omni-downloader/releases/latest"
+        onclick="if (window.pywebview?.api?.open_repo) { event.preventDefault(); window.pywebview.api.open_repo(); }"
+        target="_blank"
+        rel="noopener noreferrer"
+      >Omni Downloader v1.0</a> · by
+      <a
+        class="footer-link"
+        href="https://github.com/imjustalexis"
+        onclick="if (window.pywebview?.api?.open_profile) { event.preventDefault(); window.pywebview.api.open_profile(); }"
+        target="_blank"
+        rel="noopener noreferrer"
+      >@imjustalexis</a>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

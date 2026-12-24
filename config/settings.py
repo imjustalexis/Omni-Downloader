@@ -48,7 +48,7 @@ DOWNLOAD_RETRIES = 2
 
 # Converter supported formats (v1.0 scope)
 OUTPUT_FORMATS: dict[str, tuple[str, ...]] = {
-    "video": ("MP4", "MKV", "MOV", "WEBM", "GIF"),
+    "video": ("MP4", "MKV", "MOV", "WEBM", "GIF", "MP3", "WAV", "FLAC", "OGG", "M4A"),
     "audio": ("MP3", "WAV", "FLAC", "OGG", "M4A"),
     "image": ("PNG", "JPG", "WEBP", "BMP", "ICO"),
 }

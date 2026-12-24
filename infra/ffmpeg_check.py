@@ -55,7 +55,7 @@ def get_ffmpeg_status(search_dir: Path | None = None) -> dict[str, Any]:
             "path": ffmpeg_path,
             "source": source,
             "expected_dir": str(expected_dir),
-            "message": f"FFmpeg disponível ({source}).",
+            "message": f"FFmpeg available ({source}).",
         }
 
     logger.warning(
@@ -68,7 +68,7 @@ def get_ffmpeg_status(search_dir: Path | None = None) -> dict[str, Any]:
         "source": None,
         "expected_dir": str(expected_dir),
         "message": (
-            f"{FFMPEG_BINARY_NAME} não encontrado. Coloque o arquivo na pasta "
-            f"'{expected_dir}' ou adicione o FFmpeg ao PATH do sistema."
+            f"{FFMPEG_BINARY_NAME} not found. Place the file in "
+            f"'{expected_dir}' or add FFmpeg to your system PATH."
         ),
     }
