@@ -1,0 +1,28 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+*.class
+venv/
+.venv/
+
+# Ambiente e logs
+.env
+logs/
+*.log
+
+# IDE / Sistema
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Build / Executáveis / FFmpeg
+build/
+dist/
+*.exe
+*.dll
+*.spec
+
+# Temporários / Testes
+test_tmp/
+downloads/
+temp/
