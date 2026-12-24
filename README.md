@@ -1,6 +1,6 @@
 # Omni Downloader
 
-A minimalist, lightweight Windows desktop utility for downloading web media (`MP4` / `MP3`) and converting local files in batch.
+A minimalist, lightweight Windows desktop utility for downloading web media (`MP4` / `MP3`) and converting local files in batch—available as a standalone `.exe` or directly from source.
 
 Built with a **Python + `pywebview`** backend and a pure **HTML / CSS / JS** dark-mode interface—no Electron bloat, no build step required.
 
@@ -15,6 +15,8 @@ Built with a **Python + `pywebview`** backend and a pure **HTML / CSS / JS** dar
   - **Video:** `MP4`, `MKV`, `MOV`, `WEBM`, `GIF`
   - **Audio:** `MP3`, `WAV`, `FLAC`, `OGG`, `M4A`
   - **Image:** `PNG`, `JPG`, `WEBP`, `BMP`, `ICO` *(multi-resolution `16×16` to `256×256` with transparency preserved)*
+- **Standalone Windows Executable (`.exe`)**
+  Packaged with `PyInstaller` so end users can run it on Windows without installing Python.
 
 ---
 
@@ -23,6 +25,7 @@ Built with a **Python + `pywebview`** backend and a pure **HTML / CSS / JS** dar
 - **Backend:** Python 3.11+, `pywebview`
 - **Frontend:** HTML5, CSS3, Vanilla JavaScript (zero Node/bundler overhead)
 - **Media Engines:** `yt-dlp`, `ffmpeg`, `Pillow`
+- **Packaging:** `PyInstaller` (Windows `.exe`)
 
 ---
 
@@ -50,14 +53,22 @@ omni-downloader/
 
 ## Requirements
 
-- **Python 3.11+**
-- **FFmpeg** installed and available on your system `PATH` (or placed inside the project directory).
-- Windows **WebView2 Runtime** (pre-installed on Windows 10/11).
+- **For the `.exe` release:**
+  - Windows 10/11 (WebView2 Runtime comes pre-installed).
+  - **FFmpeg** (`ffmpeg.exe`) placed in the same folder as the `.exe` or available on your system `PATH`.
+- **For running / building from source:**
+  - **Python 3.11+** + dependencies in `requirements.txt`.
 
 ---
 
 ## Getting Started
 
+### Option 1: Download Executable (Recommended)
+1. Go to the **Releases** page and download the latest `OmniDownloader.exe` (or `.zip` bundle).
+2. Make sure `ffmpeg.exe` is on your `PATH` or in the same folder as the executable.
+3. Run `OmniDownloader.exe`.
+
+### Option 2: Run from Source
 1. **Clone the repository:**
    ```bash
    git clone https://github.com/imjustalexis/omni-downloader.git
@@ -84,7 +95,6 @@ omni-downloader/
 - **Album Cover Fetcher (iTunes Search API):** download official `3000×3000px` album artwork (with `1400×1400px` fallback)
 
 ### Future
-- Standalone Windows executable (`.exe`) via PyInstaller
 - Download queue / concurrent tasks
 - Drag-and-drop file support
 
