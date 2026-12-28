@@ -575,6 +575,13 @@
       }
     },
 
+    onFilesDropped(paths) {
+      if (state.isConverting) return;
+      if (Array.isArray(paths) && paths.length > 0) {
+        addFiles(paths);
+      }
+    },
+
     onDownloadProgress(progress) {
       if (!progress) return;
       const meta = [progress.speed, progress.eta ? `ETA ${progress.eta}` : ""].filter(Boolean).join(" • ");
@@ -663,20 +670,14 @@
     el.cvFileList.classList.remove("drag-over");
     if (state.isConverting) return;
 
+    // On desktop (pywebview), the native Python DOM drop handler supplies full file paths.
+    if (getApi()) return;
+
     const droppedFiles = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
     if (droppedFiles.length === 0) return;
 
-    const isDesktop = Boolean(getApi());
-    const paths = droppedFiles
-      .map((file) => (file.path ? file.path : isDesktop ? "" : file.name))
-      .filter(Boolean);
-
-    if (paths.length === 0) {
-      setStatus(el.cvStatus, "Could not read file paths from drop event. Use Select Files instead.", "warn");
-      return;
-    }
-
-    addFiles(paths);
+    const names = droppedFiles.map((file) => file.name).filter(Boolean);
+    addFiles(names);
   });
   el.cvBrowse.addEventListener("click", () => handleBrowseOutput(el.cvOutput, el.cvStatus));
   el.cvStart.addEventListener("click", handleStartConversion);

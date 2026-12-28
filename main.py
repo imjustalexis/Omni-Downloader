@@ -8,6 +8,7 @@ from typing import Any
 import webbrowser
 
 import webview
+from webview.dom import DOMEventHandler
 
 from config.settings import (
     APP_NAME,
@@ -85,7 +86,7 @@ class Api:
         """Prevent background workers from calling evaluate_js after close starts."""
         self._closing = True
 
-    def _emit_js(self, fn_name: str, payload: dict[str, Any]) -> None:
+    def _emit_js(self, fn_name: str, payload: Any) -> None:
         """Safely invoke a window.omniUI hook using JSON-escaped arguments."""
         if self._closing or self._window is None:
             return
@@ -95,6 +96,29 @@ class Api:
         except Exception:
             # Ignore errors when the window is closing or already destroyed.
             return
+
+    def attach_drag_drop(self) -> None:
+        """Bind native pywebview drop handler on document so dropped files keep full Windows paths."""
+        if self._window is None:
+            return
+
+        def _on_drop(e: dict[str, Any]) -> None:
+            if self._is_converting:
+                return
+            files = (e.get("dataTransfer") or {}).get("files") or []
+            paths = [
+                str(item.get("pywebviewFullPath") or "")
+                for item in files
+                if isinstance(item, dict) and item.get("pywebviewFullPath")
+            ]
+            if paths:
+                self._emit_js("onFilesDropped", paths)
+
+        try:
+            doc = self._window.dom.document
+            doc.events.drop += DOMEventHandler(_on_drop, prevent_default=True, stop_propagation=True)
+        except Exception as exc:
+            logger.warning("Failed to bind native drag-and-drop handler: %s", exc)
 
     def get_initial_state(self) -> dict[str, Any]:
         """Return default output path and current FFmpeg availability."""
@@ -258,6 +282,7 @@ def main() -> None:
         background_color=_WINDOW_BG_COLOR,
     )
     api.bind_window(window)
+    window.events.loaded += api.attach_drag_drop
     window.events.closing += api.mark_closing
 
     webview.start(debug=False)
