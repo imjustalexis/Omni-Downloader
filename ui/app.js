@@ -26,7 +26,7 @@
   const SUPPORTED_EXTENSIONS = {
     video: new Set([".mp4", ".mkv", ".mov", ".webm", ".gif", ".avi", ".flv", ".wmv", ".m4v", ".mpeg", ".mpg", ".ts"]),
     audio: new Set([".mp3", ".wav", ".flac", ".ogg", ".m4a", ".aac", ".wma", ".opus", ".aiff", ".alac"]),
-    image: new Set([".png", ".jpg", ".jpeg", ".webp", ".bmp", ".ico", ".tiff", ".tif"]),
+    image: new Set([".png", ".jpg", ".jpeg", ".webp", ".bmp", ".ico", ".tiff", ".tif", ".svg"]),
   };
 
   // DOM references
@@ -339,7 +339,7 @@
     el.cvTypeBadge.classList.remove("is-video", "is-audio", "is-image", "is-error");
     if (files.length === 0) {
       el.cvTypeBadge.textContent = "No files";
-      el.cvFileList.innerHTML = '<div class="file-list-empty">Select one or more video, audio, or image files.</div>';
+      el.cvFileList.innerHTML = '<div class="file-list-empty">Drag &amp; drop media files here or click Select Files</div>';
     } else if (analysis.mixed) {
       el.cvTypeBadge.textContent = "Mixed";
       el.cvTypeBadge.classList.add("is-error");
@@ -646,6 +646,37 @@
     state.selectedFiles = [];
     setProgress(el.cvProgressLabel, el.cvProgressPct, el.cvProgressBar, 0, "Ready");
     renderFileList();
+  });
+  el.cvFileList.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    if (state.isConverting) return;
+    el.cvFileList.classList.add("drag-over");
+  });
+  el.cvFileList.addEventListener("dragleave", (e) => {
+    e.preventDefault();
+    if (!el.cvFileList.contains(e.relatedTarget)) {
+      el.cvFileList.classList.remove("drag-over");
+    }
+  });
+  el.cvFileList.addEventListener("drop", (e) => {
+    e.preventDefault();
+    el.cvFileList.classList.remove("drag-over");
+    if (state.isConverting) return;
+
+    const droppedFiles = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+    if (droppedFiles.length === 0) return;
+
+    const isDesktop = Boolean(getApi());
+    const paths = droppedFiles
+      .map((file) => (file.path ? file.path : isDesktop ? "" : file.name))
+      .filter(Boolean);
+
+    if (paths.length === 0) {
+      setStatus(el.cvStatus, "Could not read file paths from drop event. Use Select Files instead.", "warn");
+      return;
+    }
+
+    addFiles(paths);
   });
   el.cvBrowse.addEventListener("click", () => handleBrowseOutput(el.cvOutput, el.cvStatus));
   el.cvStart.addEventListener("click", handleStartConversion);

@@ -79,7 +79,7 @@ SUPPORTED_INPUT_EXTENSIONS: dict[str, frozenset[str]] = {
         {".mp3", ".wav", ".flac", ".ogg", ".m4a", ".aac", ".wma", ".opus", ".aiff", ".alac"}
     ),
     "image": frozenset(
-        {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".ico", ".tiff", ".tif"}
+        {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".ico", ".tiff", ".tif", ".svg"}
     ),
 }
 

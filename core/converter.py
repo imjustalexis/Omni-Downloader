@@ -219,63 +219,98 @@ def _has_transparency(img: Any) -> bool:
     return img.mode in ("RGBA", "LA", "PA") or (img.mode == "P" and "transparency" in img.info)
 
 
+def _load_svg_as_image(input_path: Path) -> Any:
+    """Render an SVG file to an in-memory RGBA Pillow Image via resvg-py."""
+    from io import BytesIO
+    from PIL import Image
+
+    try:
+        import resvg_py
+    except ImportError as exc:
+        raise RuntimeError(
+            "resvg-py is not installed. Install dependencies from requirements.txt to convert SVG files."
+        ) from exc
+
+    try:
+        png_bytes = resvg_py.svg_to_bytes(svg_path=str(input_path))
+    except Exception as exc:
+        raise RuntimeError(f"Failed to render SVG '{input_path.name}': {exc}") from exc
+
+    if not png_bytes:
+        raise RuntimeError(f"Failed to render SVG '{input_path.name}': empty image output.")
+
+    with Image.open(BytesIO(png_bytes)) as rendered:
+        return rendered.convert("RGBA")
+
+
+def _save_pillow_image(img: Any, output_path: Path, fmt: str) -> None:
+    """Encode and save a Pillow image in the requested target format."""
+    from PIL import Image
+
+    if fmt == "ICO":
+        rgba = img.convert("RGBA")
+        side = max(rgba.width, rgba.height)
+        canvas = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+        offset = ((side - rgba.width) // 2, (side - rgba.height) // 2)
+        # Copy RGBA pixels directly so semi-transparent alpha is not squared.
+        canvas.paste(rgba, offset)
+
+        # Upscale sources smaller than 256x256 so all requested sizes are embedded.
+        max_ico_size = max(w for w, _ in ICO_SIZES)
+        if side < max_ico_size:
+            canvas = canvas.resize((max_ico_size, max_ico_size), Image.Resampling.LANCZOS)
+
+        canvas.save(output_path, format="ICO", sizes=list(ICO_SIZES))
+        return
+
+    if fmt == "JPG":
+        if _has_transparency(img):
+            rgba = img.convert("RGBA")
+            background = Image.new("RGB", rgba.size, (255, 255, 255))
+            background.paste(rgba, mask=rgba.getchannel("A"))
+            rgb = background
+        else:
+            rgb = img.convert("RGB")
+        rgb.save(output_path, format="JPEG", quality=DEFAULT_JPEG_QUALITY, optimize=True)
+        return
+
+    if fmt == "BMP":
+        if _has_transparency(img):
+            rgba = img.convert("RGBA")
+            background = Image.new("RGB", rgba.size, (255, 255, 255))
+            background.paste(rgba, mask=rgba.getchannel("A"))
+            rgb = background
+        else:
+            rgb = img.convert("RGB")
+        rgb.save(output_path, format="BMP")
+        return
+
+    if fmt == "PNG":
+        out_img = img.convert("RGBA") if _has_transparency(img) else img.convert("RGB")
+        out_img.save(output_path, format="PNG")
+        return
+
+    if fmt == "WEBP":
+        out_img = img.convert("RGBA") if _has_transparency(img) else img.convert("RGB")
+        out_img.save(output_path, format="WEBP", quality=DEFAULT_WEBP_QUALITY)
+        return
+
+    raise ValueError(f"Unsupported image format: {fmt}")
+
+
 def convert_image(input_path: Path, output_path: Path, target_format: str) -> None:
-    """Convert an image with Pillow, generating multi-resolution RGBA .ico when requested."""
+    """Convert an image with Pillow (rendering SVG inputs via resvg-py first)."""
     from PIL import Image, ImageOps
 
     fmt = target_format.upper()
+    if input_path.suffix.lower() == ".svg":
+        with _load_svg_as_image(input_path) as img:
+            _save_pillow_image(img, output_path, fmt)
+        return
+
     with Image.open(input_path) as raw_img:
         img = ImageOps.exif_transpose(raw_img)
-
-        if fmt == "ICO":
-            rgba = img.convert("RGBA")
-            side = max(rgba.width, rgba.height)
-            canvas = Image.new("RGBA", (side, side), (0, 0, 0, 0))
-            offset = ((side - rgba.width) // 2, (side - rgba.height) // 2)
-            # Copy RGBA pixels directly so semi-transparent alpha is not squared.
-            canvas.paste(rgba, offset)
-
-            # Upscale sources smaller than 256x256 so all requested sizes are embedded.
-            max_ico_size = max(w for w, _ in ICO_SIZES)
-            if side < max_ico_size:
-                canvas = canvas.resize((max_ico_size, max_ico_size), Image.Resampling.LANCZOS)
-
-            canvas.save(output_path, format="ICO", sizes=list(ICO_SIZES))
-            return
-
-        if fmt == "JPG":
-            if _has_transparency(img):
-                rgba = img.convert("RGBA")
-                background = Image.new("RGB", rgba.size, (255, 255, 255))
-                background.paste(rgba, mask=rgba.getchannel("A"))
-                rgb = background
-            else:
-                rgb = img.convert("RGB")
-            rgb.save(output_path, format="JPEG", quality=DEFAULT_JPEG_QUALITY, optimize=True)
-            return
-
-        if fmt == "BMP":
-            if _has_transparency(img):
-                rgba = img.convert("RGBA")
-                background = Image.new("RGB", rgba.size, (255, 255, 255))
-                background.paste(rgba, mask=rgba.getchannel("A"))
-                rgb = background
-            else:
-                rgb = img.convert("RGB")
-            rgb.save(output_path, format="BMP")
-            return
-
-        if fmt == "PNG":
-            out_img = img.convert("RGBA") if _has_transparency(img) else img.convert("RGB")
-            out_img.save(output_path, format="PNG")
-            return
-
-        if fmt == "WEBP":
-            out_img = img.convert("RGBA") if _has_transparency(img) else img.convert("RGB")
-            out_img.save(output_path, format="WEBP", quality=DEFAULT_WEBP_QUALITY)
-            return
-
-    raise ValueError(f"Unsupported image format: {fmt}")
+        _save_pillow_image(img, output_path, fmt)
 
 
 def _convert_with_ffmpeg(

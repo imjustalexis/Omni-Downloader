@@ -6,6 +6,21 @@
   <title>Omni Downloader</title>
   <link rel="stylesheet" href="style.css" />
   <style>
+    body { padding-bottom: 38px; }
+    .app-footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #0a0a0a;
+      border-top: 1px solid #1a1a1a;
+      text-align: center;
+      font-size: 12px;
+      color: #a3a3a3;
+      padding: 9px 0;
+      letter-spacing: 0.3px;
+      z-index: 100;
+    }
     .footer-link { color: #a3a3a3; text-decoration: none; transition: color 0.15s ease; cursor: pointer; }
     .footer-link:hover { color: #60a5fa; text-decoration: underline; text-underline-offset: 3px; }
   </style>
@@ -140,7 +155,7 @@
 
         <div id="cv-file-list" class="file-list" aria-label="Selected files">
           <div class="file-list-empty">
-            Select one or more video, audio, or image files.
+            Drag &amp; drop media files here or click Select Files
           </div>
         </div>
 
@@ -191,14 +206,14 @@
       </section>
     </main>
 
-    <footer style="text-align:center; font-size:12px; color:#a3a3a3; margin-top:12px; letter-spacing:0.3px;">
+   <footer style="position:fixed; bottom:0; left:0; right:0; background:#0a0a0a; border-top:1px solid #1a1a1a; text-align:center; font-size:12px; color:#a3a3a3; padding:9px 0; letter-spacing:0.3px; z-index:100;">
       <a
         class="footer-link"
         href="https://github.com/imjustalexis/omni-downloader/releases/latest"
         onclick="if (window.pywebview?.api?.open_repo) { event.preventDefault(); window.pywebview.api.open_repo(); }"
         target="_blank"
         rel="noopener noreferrer"
-      >Omni Downloader v1.0</a> · by
+      >Omni Downloader v1.1</a> · by
       <a
         class="footer-link"
         href="https://github.com/imjustalexis"

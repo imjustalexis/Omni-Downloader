@@ -24,9 +24,9 @@ from infra.logger import get_logger
 logger = get_logger("main")
 
 _WINDOW_BG_COLOR = "#0a0a0a"
-_WINDOW_WIDTH = 760
-_WINDOW_HEIGHT = 640
-_WINDOW_MIN_SIZE = (540, 560)
+_WINDOW_WIDTH = 780
+_WINDOW_HEIGHT = 680
+_WINDOW_MIN_SIZE = (680, 620)
 _REPO_URL = "https://github.com/imjustalexis/omni-downloader/releases/latest"
 _PROFILE_URL = "https://github.com/imjustalexis"
 
